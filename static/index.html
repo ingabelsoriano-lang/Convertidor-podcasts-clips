@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipViral</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ff2d55'/><path d='M12 9l12 7-12 7z' fill='white'/></svg>">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="10" y="3" width="28" height="42" rx="7" fill="none" stroke="#00f5d4" stroke-width="3"/>
+      <path d="M20 16l12 8-12 8z" fill="#ff2d55"/>
+    </svg>
+    <div>
+      <h1 id="appName">ClipViral</h1>
+      <p class="sub">Convierte un podcast o un stream (YouTube, Kick, Twitch) en clips listos para publicar</p>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="crear">Crear clips</button>
+    <button class="tab" data-tab="vivo"><span class="dot-live"></span>En vivo</button>
+    <button class="tab" data-tab="biblioteca">Biblioteca</button>
+    <button class="tab" data-tab="ajustes">Ajustes de IA <span class="badge" id="aiBadge">…</span></button>
+    <button class="tab" data-tab="almacenamiento">Almacenamiento</button>
+    <button class="tab" data-tab="ayuda">Ayuda</button>
+  </nav>
+</header>
+
+<div id="toolsWarn" class="alert hidden"></div>
+
+<main>
+<!-- =============================================================== CREAR -->
+<section id="tab-crear" class="panel active">
+  <div class="grid2">
+    <div class="card">
+      <h2><span class="step">1</span> El video</h2>
+      <label>URL de YouTube, Kick o Twitch
+        <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=…">
+      </label>
+      <div class="upload-row">
+        <p class="muted">¿Sin internet? Sube un video de tu PC (mp4, mov, mkv…) y se trabaja igual</p>
+        <label class="btn ghost file-btn">Subir video
+          <input id="file" type="file" accept="video/*,.mkv,.ts,.flv" hidden>
+        </label>
+      </div>
+      <div id="uploadInfo" class="upload-info hidden"></div>
+      <div class="row">
+        <label>Desde (opcional)<input id="desde" placeholder="0:00:00" inputmode="numeric"></label>
+        <label>Hasta (opcional)<input id="hasta" placeholder="1:30:00" inputmode="numeric"></label>
+      </div>
+      <p class="hint">Para streams largos de Kick o Twitch: baja solo ese tramo</p>
+      <div class="row">
+        <label>Duración de cada clip
+          <select id="dur">
+            <option value="30">30 s</option>
+            <option value="45">45 s</option>
+            <option value="60" selected>60 s</option>
+            <option value="85">1 min 25</option>
+            <option value="custom">Personalizado…</option>
+          </select>
+        </label>
+        <label id="durCustomWrap" class="hidden">Segundos<input id="durCustom" type="number" min="8" max="600" value="90"></label>
+        <label>Cuántos clips<input id="count" type="number" min="1" max="100" value="5"></label>
+      </div>
+      <div class="row">
+        <label>Calidad del video
+          <select id="quality">
+            <option value="720">720p</option>
+            <option value="1080" selected>1080p Full HD</option>
+            <option value="2160">4K</option>
+          </select>
+        </label>
+        <label>Nombre de los archivos<input id="prefix" value="clip" maxlength="30"></label>
+      </div>
+      <p id="q4k" class="hint warn hidden">4K tarda mucho más en crearse</p>
+      <button id="analyze" class="btn primary big">Analizar video</button>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">2</span> Estilo</h2>
+      <fieldset>
+        <legend>Voz</legend>
+        <label class="radio"><input type="radio" name="voice_mode" value="none" checked> Sin voz (solo el audio del podcast)</label>
+        <label class="radio"><input type="radio" name="voice_mode" value="narra"> Voz que narra el título</label>
+        <label class="radio"><input type="radio" name="voice_mode" value="mezcla"> Audio del podcast mientras habla la voz</label>
+        <div class="row voice-opts">
+          <label>Voz<select id="voice"></select></label>
+          <label>Velocidad <output id="rateOut">+10%</output><input id="voice_rate" type="range" min="-50" max="50" value="10"></label>
+          <label>Volumen <output id="volOut">100%</output><input id="voice_volume" type="range" min="0" max="200" value="100"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Logo</legend>
+        <div class="row center">
+          <label class="check"><input type="checkbox" id="logo"> Poner logo</label>
+          <label class="btn ghost small file-btn">Subir logo<input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden></label>
+          <img id="logoPreview" class="logo-prev hidden" alt="logo">
+        </div>
+        <div class="row">
+          <label>Esquina
+            <select id="logo_corner">
+              <option value="tr">Arriba derecha</option><option value="tl">Arriba izquierda</option>
+              <option value="br">Abajo derecha</option><option value="bl">Abajo izquierda</option>
+            </select>
+          </label>
+          <label>Tamaño <output id="logoSizeOut">18%</output><input id="logo_size" type="range" min="6" max="40" value="18"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Título de intro (3 s)</legend>
+        <div class="row center">
+          <label class="check"><input type="checkbox" id="intro" checked> Mostrar título</label>
+          <label>Estilo<select id="intro_style"></select></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Subtítulos tipo karaoke</legend>
+        <div class="row center">
+          <label class="check"><input type="checkbox" id="subs" checked> Subtítulos</label>
+          <label class="color">Texto <input type="color" id="sub_color" value="#ffffff"></label>
+          <label class="color">Palabra activa <input type="color" id="sub_active" value="#ffe600"></label>
+          <label>Tamaño<select id="sub_size"><option value="mediana">Mediano</option><option value="grande" selected>Grande</option><option value="enorme">Enorme</option></select></label>
+        </div>
+        <div class="sub-preview" id="subPreview"><span>ESTO ES</span> <span class="act">LO QUE</span> <span>PASÓ</span></div>
+      </fieldset>
+      <fieldset>
+        <legend>Efectos</legend>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="fx_hook" checked> Gancho al inicio (la frase más fuerte como avance)</label>
+          <label class="check"><input type="checkbox" id="fx_cut_silence" checked> Quitar silencios (cortes rápidos)</label>
+          <label class="check"><input type="checkbox" id="fx_loudnorm" checked> Volumen estándar de redes (−14 LUFS)</label>
+          <label class="check"><input type="checkbox" id="fx_zoom_cuts" checked> Zoom en los cortes</label>
+          <label class="check"><input type="checkbox" id="fx_slow_zoom"> Acercamiento lento continuo</label>
+          <label class="check"><input type="checkbox" id="fx_progress" checked> Barra de progreso</label>
+          <label class="check"><input type="checkbox" id="fx_vignette"> Viñeta</label>
+          <label class="check"><input type="checkbox" id="fx_split" checked> Pantalla dividida si hablan dos</label>
+          <label class="check"><input type="checkbox" id="fx_cinema"> Barras de cine</label>
+          <label class="check"><input type="checkbox" id="fx_flash"> Pasar imagen (efecto de cámara)</label>
+          <label class="check"><input type="checkbox" id="autoframe" checked> Encuadre 9:16 que sigue a quien habla</label>
+        </div>
+      </fieldset>
+    </div>
+  </div>
+
+  <div id="createProgress" class="card hidden">
+    <div class="prog-head">
+      <strong id="cStage">Preparando…</strong>
+      <button id="cCancel" class="btn ghost small">Cancelar</button>
+    </div>
+    <div class="bar"><div id="cBar"></div></div>
+    <p id="cText" class="mono muted"></p>
+    <div id="cError" class="alert hidden"></div>
+    <details><summary>Ver detalle técnico</summary><pre id="cLog" class="log"></pre></details>
+  </div>
+
+  <div id="createResults" class="hidden">
+    <div class="results-head">
+      <h2>Clips listos</h2>
+      <div class="row center">
+        <button id="moreBtn" class="btn ghost hidden">Buscar más clips de este video</button>
+        <a id="zipBtn" class="btn primary" href="#">Descargar todos (ZIP)</a>
+      </div>
+    </div>
+    <div id="cClips" class="clips"></div>
+    <details id="cDiscWrap" class="card hidden"><summary>Por qué no se eligieron otros momentos</summary><ul id="cDisc" class="disc"></ul></details>
+  </div>
+</section>
+
+<!-- =============================================================== EN VIVO -->
+<section id="tab-vivo" class="panel">
+  <div class="card">
+    <h2>Clips de un directo en tiempo real</h2>
+    <div class="row">
+      <label class="grow">URL del directo<input id="lUrl" type="url" placeholder="https://kick.com/canal · https://www.twitch.tv/canal · YouTube en vivo"></label>
+      <label>Duración<select id="lDur"><option value="30">30 s</option><option value="45">45 s</option><option value="60" selected>60 s</option><option value="85">1 min 25</option></select></label>
+      <label>Máx. clips<input id="lMax" type="number" min="1" max="200" value="30"></label>
+      <button id="lStart" class="btn primary">Empezar</button>
+    </div>
+    <p class="hint">Usa el estilo, la calidad y el nombre configurados en "Crear clips".</p>
+    <label class="check"><input type="checkbox" id="lFull"> Guardar también el directo completo en mi PC</label>
+    <div id="lFullOpts" class="full-opts hidden">
+      <div class="row">
+        <label>Unidad<select id="lDrive"><option value="">Cargando…</option></select></label>
+        <label class="grow">Carpeta<input id="lRecDir" placeholder="D:\ClipViral Directos"></label>
+        <label>Calidad<select id="lRecQ"></select></label>
+      </div>
+      <label class="check"><input type="checkbox" id="lRecClean" checked> Al terminar, borrar la copia temporal a calidad original (los clips no se pierden)</label>
+      <p class="hint" id="lRecHint"></p>
+    </div>
+  </div>
+
+  <div id="liveArea" class="hidden">
+    <div class="live-grid">
+      <div class="card player-card">
+        <div id="player" class="player"></div>
+        <p class="hint">Activa el sonido en el reproductor. Si no carga, cambia a lo grabado
+          <button id="toRecorded" class="btn ghost small">Ver lo grabado</button></p>
+      </div>
+      <div class="card rec-card">
+        <h2>Grabando</h2>
+        <p class="muted">Puedes dejar esta pantalla abierta. Los clips aparecen aquí abajo</p>
+        <div class="clock">
+          <svg viewBox="0 0 200 200">
+            <circle cx="100" cy="100" r="92" class="ring-red"/>
+            <circle cx="100" cy="100" r="80" class="ring-teal"/>
+          </svg>
+          <div class="clock-text"><span id="lClock">0:00</span><small id="lLiveTag" class="live-tag">● EN VIVO</small></div>
+        </div>
+        <ul id="lStages" class="stages"></ul>
+        <button id="lOpenRec" class="btn ghost small hidden">Abrir el directo completo</button>
+        <div class="row">
+          <div class="more-live">
+            <span class="muted" id="lCount"></span>
+            <input id="lMoreN" type="number" min="1" max="200" value="15" title="Cuántos clips más">
+            <button id="lMoreBtn" class="btn ghost small">Pedir más clips</button>
+          </div>
+          <button id="lSummary" class="btn ghost">Crear resumen</button>
+          <button id="lStop" class="btn danger">Parar</button>
+        </div>
+        <div id="lSummaryBox" class="summary hidden"></div>
+        <div id="lError" class="alert hidden"></div>
+      </div>
+    </div>
+    <details class="card"><summary>Ver detalle técnico</summary><pre id="lLog" class="log"></pre></details>
+    <div class="card">
+      <h2>Por qué no se eligieron</h2>
+      <ul id="lDisc" class="disc"><li class="muted">Aún no hay momentos descartados.</li></ul>
+    </div>
+    <h2 class="section-title">Clips del directo</h2>
+    <div id="lClips" class="clips"><p class="muted">Los clips aparecen solos mientras se generan.</p></div>
+  </div>
+</section>
+
+<!-- =============================================================== BIBLIOTECA -->
+<section id="tab-biblioteca" class="panel">
+  <div class="card">
+    <div class="row">
+      <label class="grow">Buscar<input id="bSearch" placeholder="Título, transcripción o video…"></label>
+      <label>Origen
+        <select id="bSource">
+          <option value="">Todos</option><option value="youtube">YouTube</option><option value="kick">Kick</option>
+          <option value="twitch">Twitch</option><option value="vivo">En vivo</option><option value="archivo">Archivo de PC</option><option value="otro">Otro</option>
+        </select>
+      </label>
+      <label>Desde<input id="bFrom" type="date"></label>
+      <label>Hasta<input id="bTo" type="date"></label>
+    </div>
+    <div class="sel-bar">
+      <p id="bCount" class="muted"></p>
+      <div class="row">
+        <button id="bSelMode" class="btn ghost small">Seleccionar varios</button>
+        <span id="bSelTools" class="sel-tools hidden">
+          <button id="bSelAll" class="btn ghost small">Seleccionar todos</button>
+          <button id="bSelDel" class="btn danger small" disabled>Borrar seleccionados (0)</button>
+          <button id="bSelCancel" class="btn ghost small">Cancelar</button>
+        </span>
+      </div>
+    </div>
+  </div>
+  <div id="bClips" class="clips"></div>
+</section>
+
+<!-- =============================================================== AJUSTES -->
+<section id="tab-ajustes" class="panel">
+  <div class="grid2">
+    <div class="card">
+      <h2>Proveedor y modelo</h2>
+      <label>Proveedor<select id="sProvider"></select></label>
+      <label>Modelo<select id="sModel"></select></label>
+      <label>Clave de API
+        <input id="sKey" type="password" autocomplete="off" placeholder="sk-ant-…">
+      </label>
+      <p id="sKeyState" class="hint"></p>
+      <p class="hint">La clave se guarda solo en el archivo <code>.env</code> de tu computadora. Nunca se envía al navegador.</p>
+      <div class="row">
+        <button id="sSave" class="btn primary">Guardar</button>
+        <button id="sTest" class="btn ghost">Probar conexión</button>
+      </div>
+      <p id="sMsg" class="hint"></p>
+    </div>
+    <div class="card">
+      <h2>Transcripción y criterio</h2>
+      <label>Idioma de transcripción
+        <select id="sLang">
+          <option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option>
+          <option value="fr">Francés</option><option value="it">Italiano</option><option value="auto">Detectar solo</option>
+        </select>
+      </label>
+      <label>Modelo de transcripción (local)
+        <select id="sWhisper">
+          <option value="tiny">tiny (muy rápido, menos preciso)</option>
+          <option value="base">base (rápido)</option>
+          <option value="small">small (rápido, menos preciso)</option>
+          <option value="medium">medium (lento, más preciso)</option>
+          <option value="large-v3-turbo">large-v3-turbo (recomendado: preciso y razonablemente rápido)</option>
+          <option value="large-v3">large-v3 (muy lento, el más preciso)</option>
+        </select>
+      </label>
+      <div class="row">
+        <label>Puntaje mínimo (0–10)<input id="sMin" type="number" min="0" max="10" step="0.5"></label>
+        <label>En vivo: revisar cada (min)<input id="sInterval" type="number" min="1" max="30"></label>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="results-head">
+      <h2>Prompt para puntuar la viralidad</h2>
+      <button id="sResetPrompt" class="btn ghost small">Restaurar original</button>
+    </div>
+    <textarea id="sPrompt" rows="16" spellcheck="false"></textarea>
+    <p class="hint">La app añade sola la duración pedida, la transcripción con tiempos y (en vivo) los picos del chat, y exige un JSON con inicio, fin, puntaje, título, razón y tema.</p>
+  </div>
+</section>
+
+<!-- =============================================================== ALMACENAMIENTO -->
+<section id="tab-almacenamiento" class="panel">
+  <div class="card">
+    <h2>Espacio usado</h2>
+    <div id="stItems"></div>
+    <p id="stFree" class="muted"></p>
+  </div>
+  <div class="card">
+    <h2>Carpeta de salida</h2>
+    <div class="row">
+      <label class="grow">Los clips se guardan en<input id="stOut"></label>
+      <button id="stOutSave" class="btn ghost">Cambiar</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Limpiar</h2>
+    <div class="row">
+      <button class="btn primary" data-clean="temp">Limpiar archivos temporales</button>
+      <button class="btn ghost" data-clean="downloads">Borrar descargas y videos subidos</button>
+      <button class="btn ghost" data-clean="cache">Borrar caché de transcripciones</button>
+      <button class="btn ghost hidden" data-clean="models" id="stModels">Borrar modelos que no usas</button>
+    </div>
+    <p class="hint">Los clips creados no se borran. Si borras las descargas o los temporales (incluye lo grabado en vivo), ya no podrás usar "Pasar a narrado" ni "Ajustar encuadre" en esos clips.</p>
+    <p id="stMsg" class="hint"></p>
+  </div>
+</section>
+
+<!-- =============================================================== AYUDA -->
+<section id="tab-ayuda" class="panel">
+  <div class="card prose">
+    <h2>Cómo se usa</h2>
+    <ol>
+      <li><b>Crear clips:</b> pega la URL (o sube un video), elige duración y cuántos clips, ajusta el estilo y pulsa <b>Analizar video</b>. La app descarga, transcribe, deja que la IA elija los momentos más virales y crea los clips verticales.</li>
+      <li><b>Streams largos:</b> usa <b>Desde/Hasta</b> para bajar solo un tramo (por ejemplo <code>1:10:00</code> a <code>1:40:00</code>).</li>
+      <li><b>En vivo:</b> pega la URL de un directo y pulsa <b>Empezar</b>. Cada pocos minutos la IA revisa lo nuevo (y los picos del chat de Kick/Twitch) y crea clips solos.</li>
+      <li><b>Biblioteca:</b> todos tus clips, con búsqueda, filtros, descarga y borrado.</li>
+    </ol>
+    <h2>Configurar la IA</h2>
+    <p>En <b>Ajustes de IA</b> elige el proveedor:</p>
+    <ul>
+      <li><b>Gemini (gratis):</b> crea una clave sin tarjeta en <code>aistudio.google.com/apikey</code>. Tiene límites por minuto y por día; si se agotan, la app espera, reintenta y si hace falta usa "Sin IA" en ese tramo.</li>
+      <li><b>Claude (de pago):</b> la mejor calidad. Clave en <code>console.anthropic.com</code> (necesita saldo).</li>
+      <li><b>Sin IA:</b> gratis y sin internet. Elige por palabras llamativas y ritmo; acierta menos.</li>
+    </ul>
+    <h2>Problemas comunes</h2>
+    <ul>
+      <li><b>"No se encontró ffmpeg":</b> en Windows ejecuta <code>winget install Gyan.FFmpeg</code>; en Mac, <code>brew install ffmpeg</code>. Cierra y vuelve a abrir la app.</li>
+      <li><b>URL inválida o video no disponible:</b> revisa que el enlace sea público y esté completo. Videos privados o con restricción de edad no se pueden bajar.</li>
+      <li><b>El directo está apagado:</b> el modo En vivo solo funciona mientras se emite. Para lo ya emitido usa el VOD en "Crear clips".</li>
+      <li><b>La primera vez tarda:</b> se descargan el modelo de transcripción (~500 MB con "small") y el detector de caras.</li>
+      <li><b>"Revisar encuadre":</b> no se vieron caras claras y se usó un recorte centrado.</li>
+      <li><b>Va lento:</b> usa 720p, el modelo de transcripción "base" o menos clips. 4K tarda mucho más.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<!-- Hoja de control -->
+<dialog id="sheet">
+  <div class="sheet-head"><h2 id="shTitle"></h2><button class="btn ghost small" onclick="sheet.close()">Cerrar</button></div>
+  <div id="shBody"></div>
+</dialog>
+
+<!-- Editar clip -->
+<dialog id="editor">
+  <div class="sheet-head"><h2>Editar clip</h2><button class="btn ghost small" onclick="editor.close()">Cerrar</button></div>
+  <video id="edVideo" class="ed-video" controls playsinline preload="metadata"></video>
+  <label>Título<input id="edTitle" maxlength="120"></label>
+  <div class="row">
+    <label>Mover el inicio (s)<input id="edStart" type="number" step="0.5" min="-15" max="15" value="0"></label>
+    <label>Mover el final (s)<input id="edEnd" type="number" step="0.5" min="-15" max="15" value="0"></label>
+  </div>
+  <p class="hint">Negativo = antes, positivo = después. Por ejemplo, −2 en el inicio empieza el clip 2 segundos antes. Máximo 15 s.</p>
+  <label class="check hidden" id="edHookWrap"><input type="checkbox" id="edHook" checked> Gancho al inicio (avance de la frase más fuerte)</label>
+  <label>Subtítulos (corrige palabras mal transcritas; los tiempos se conservan)<textarea id="edText" rows="5"></textarea></label>
+  <label>Descripción para publicar<textarea id="edCaption" rows="3"></textarea></label>
+  <label>Hashtags (separados por espacios)<input id="edTags"></label>
+  <div class="row center">
+    <button id="edCapAI" class="btn ghost">Escribir descripción con IA</button>
+    <button id="edSave" class="btn primary">Guardar cambios</button>
+  </div>
+  <p id="edMsg" class="hint"></p>
+</dialog>
+
+<!-- Buscar más clips -->
+<dialog id="more">
+  <div class="sheet-head"><h2>Buscar más clips</h2><button class="btn ghost small" onclick="more.close()">Cerrar</button></div>
+  <p class="muted">Se reutilizan el video y la transcripción que ya tienes (no se descarga ni se transcribe otra vez) y no se repiten los momentos ni los temas de los clips que ya hiciste de este video.</p>
+  <div class="row">
+    <label>Cuántos clips nuevos<input id="moCount" type="number" min="1" max="50" value="5"></label>
+    <label>Duración de cada clip (s)<input id="moDur" type="number" min="8" max="600" value="45"></label>
+  </div>
+  <div class="row center"><button id="moGo" class="btn primary">Buscar</button></div>
+  <p id="moMsg" class="hint"></p>
+</dialog>
+
+<!-- Ajustar encuadre -->
+<dialog id="reframe">
+  <div class="sheet-head"><h2>Ajustar encuadre</h2><button class="btn ghost small" onclick="reframe.close()">Cerrar</button></div>
+  <p class="muted">Toca a la persona que quieres seguir. El recuadro muestra lo que se verá en el clip vertical.</p>
+  <div class="rf-stage" id="rfStage">
+    <img id="rfImg" alt="Fotograma del video original">
+    <div id="rfBox" class="rf-box hidden"></div>
+    <div id="rfDot" class="rf-dot hidden"></div>
+  </div>
+  <div class="rf-thumbs" id="rfThumbs"></div>
+  <div class="row center">
+    <label class="grow">Acercamiento <output id="rfZoomOut">×1.00</output><input id="rfZoom" type="range" min="1" max="2" step="0.05" value="1"></label>
+    <button id="rfApply" class="btn primary" disabled>Aplicar encuadre</button>
+  </div>
+  <p id="rfMsg" class="hint"></p>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js" defer></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
